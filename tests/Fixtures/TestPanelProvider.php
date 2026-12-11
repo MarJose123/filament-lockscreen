@@ -17,12 +17,16 @@ use lockscreen\FilamentLockscreen\Lockscreen;
 
 class TestPanelProvider extends PanelProvider
 {
+    protected string $panelId = 'admin';
+
+    protected string $panelPath = 'admin';
+
     public function panel(Panel $panel): Panel
     {
         return $panel
-            ->default()
-            ->id('admin')
-            ->path('admin')
+            ->default($this->panelId === 'admin')
+            ->id($this->panelId)
+            ->path($this->panelPath)
             ->login()
             ->pages([SecretPage::class])
             ->plugins([Lockscreen::make()->enablePlugin()])
