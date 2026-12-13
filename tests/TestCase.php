@@ -17,6 +17,7 @@ use Livewire\LivewireServiceProvider;
 use lockscreen\FilamentLockscreen\FilamentLockscreenServiceProvider;
 use lockscreen\FilamentLockscreen\Tests\Fixtures\NestedPanelProvider;
 use lockscreen\FilamentLockscreen\Tests\Fixtures\RootPanelProvider;
+use lockscreen\FilamentLockscreen\Tests\Fixtures\StaffPanelProvider;
 use lockscreen\FilamentLockscreen\Tests\Fixtures\TestPanelProvider;
 use lockscreen\FilamentLockscreen\Tests\Fixtures\User;
 use Orchestra\Testbench\TestCase as Orchestra;
@@ -44,6 +45,7 @@ class TestCase extends Orchestra
             TestPanelProvider::class,
             RootPanelProvider::class,
             NestedPanelProvider::class,
+            StaffPanelProvider::class,
         ];
     }
 
