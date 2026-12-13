@@ -20,6 +20,10 @@ use lockscreen\FilamentLockscreen\Lockscreen;
  */
 class TestPanelProvider extends PanelProvider
 {
+    protected string $panelId = 'admin';
+
+    protected string $panelPath = 'admin';
+
     public function panel(Panel $panel): Panel
     {
         return $this->configurePanel($panel, 'admin')->default();
@@ -28,8 +32,9 @@ class TestPanelProvider extends PanelProvider
     protected function configurePanel(Panel $panel, string $id): Panel
     {
         return $panel
-            ->id($id)
-            ->path($id)
+            ->default($this->panelId === 'admin')
+            ->id($this->panelId)
+            ->path($this->panelPath)
             ->login()
             ->pages([SecretPage::class])
             ->plugins([Lockscreen::make()->enablePlugin()])

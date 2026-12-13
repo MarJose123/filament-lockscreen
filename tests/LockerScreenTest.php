@@ -1,5 +1,7 @@
 <?php
 
+use Livewire\Livewire;
+use lockscreen\FilamentLockscreen\Http\Livewire\LockerScreen;
 use lockscreen\FilamentLockscreen\Tests\Fixtures\User;
 
 function createUser(): User
@@ -16,6 +18,33 @@ it('shows the lockscreen while the session is locked', function (): void {
         ->withSession(['lockscreen' => true])
         ->get('/admin/screen/lock')
         ->assertOk();
+});
+
+it('keeps the session locked after an incorrect unlock password', function (): void {
+    $this->actingAs(createUser())
+        ->withSession(['lockscreen' => true])
+        ->get('/admin/screen/lock')
+        ->assertOk();
+
+    Livewire::test(LockerScreen::class)
+        ->set('data.password', 'incorrect')
+        ->call('authenticate')
+        ->assertHasErrors(['data.password']);
+
+    expect(session('lockscreen'))->toBeTrue();
+});
+
+it('unlocks the session only after a correct password', function (): void {
+    $this->actingAs(createUser())
+        ->withSession(['lockscreen' => true])
+        ->get('/admin/screen/lock')
+        ->assertOk();
+
+    Livewire::test(LockerScreen::class)
+        ->set('data.password', 'password')
+        ->call('authenticate');
+
+    expect(session('lockscreen'))->toBeFalse();
 });
 
 it('redirects a guest to the login page of the default panel', function (): void {
