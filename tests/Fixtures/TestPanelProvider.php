@@ -15,14 +15,21 @@ use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use lockscreen\FilamentLockscreen\Lockscreen;
 
+/**
+ * The default panel ("admin"), set up as the README describes.
+ */
 class TestPanelProvider extends PanelProvider
 {
     public function panel(Panel $panel): Panel
     {
+        return $this->configurePanel($panel, 'admin')->default();
+    }
+
+    protected function configurePanel(Panel $panel, string $id): Panel
+    {
         return $panel
-            ->default()
-            ->id('admin')
-            ->path('admin')
+            ->id($id)
+            ->path($id)
             ->login()
             ->pages([SecretPage::class])
             ->plugins([Lockscreen::make()->enablePlugin()])
