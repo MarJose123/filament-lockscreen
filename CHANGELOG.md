@@ -2,6 +2,25 @@
 
 All notable changes to `filament-lockscreen` will be documented in this file.
 
+## v3.6.0 - 2026-12-13
+
+### What's Changed
+
+* fix(lockscreen): return after the redirects in LockerScreen::mount() by @iefken in https://github.com/MarJose123/filament-lockscreen/pull/107
+
+#### Security
+
+- Scope the lock and idle-activity state to the panel's auth guard and user, so unlocking one panel no longer clears another user's lock (e.g. a second panel on a different guard sharing the same session).
+- Allow logging out while the session is locked, so the lock screen's "switch account" action works again.
+- Only remember same-origin referers as the post-unlock intended URL, closing an open redirect.
+- Apply the decay configured through `enableRateLimit()` to the lock screen instead of the default 60 seconds.
+
+### New Contributors
+
+* @iefken made their first contribution in https://github.com/MarJose123/filament-lockscreen/pull/107
+
+**Full Changelog**: https://github.com/MarJose123/filament-lockscreen/compare/v3.5.0...v3.6.0
+
 ## v3.5.0 - 2026-11-12
 
 ### Changes
@@ -14,8 +33,8 @@ All notable changes to `filament-lockscreen` will be documented in this file.
 
 ### What's Changed
 
-* build(deps): bump dependabot/fetch-metadata from 2.5.0 to 3.1.0 by @dependabot[bot] in https://github.com/MarJose123/filament-lockscreen/pull/100
-* build(deps): bump actions/checkout from 6 to 7 by @dependabot[bot] in https://github.com/MarJose123/filament-lockscreen/pull/102
+* build(deps): bump dependabot/fetch-metadata from 2.5.0 to 3.1.0 by @dependabot\[bot\] in https://github.com/MarJose123/filament-lockscreen/pull/100
+* build(deps): bump actions/checkout from 6 to 7 by @dependabot\[bot\] in https://github.com/MarJose123/filament-lockscreen/pull/102
 * refactor: enhance session idle management and prevent premature locking by @MarJose123 in https://github.com/MarJose123/filament-lockscreen/pull/105
 
 **Full Changelog**: https://github.com/MarJose123/filament-lockscreen/compare/v3.4...v3.4.1
