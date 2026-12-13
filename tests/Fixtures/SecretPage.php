@@ -7,7 +7,7 @@ use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
 
 /**
- * A panel page with one Livewire action, standing in for any page of a real panel.
+ * A panel page with Livewire actions, standing in for any page of a real panel.
  */
 class SecretPage extends Page
 {
@@ -19,9 +19,17 @@ class SecretPage extends Page
     /** How many times reveal() ran in this process. */
     public static int $revealed = 0;
 
+    /** How many times refreshData() ran in this process. */
+    public static int $refreshed = 0;
+
     public function reveal(): void
     {
         static::$revealed++;
+    }
+
+    public function refreshData(): void
+    {
+        static::$refreshed++;
     }
 
     public function content(Schema $schema): Schema

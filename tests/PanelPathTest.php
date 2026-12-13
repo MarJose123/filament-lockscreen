@@ -6,7 +6,8 @@ use lockscreen\FilamentLockscreen\Tests\Fixtures\User;
 
 /**
  * The lock must hold on every page of a panel, whatever the panel's path:
- * 'admin' (TestPanelProvider), '' (RootPanelProvider) and 'app/admin' (NestedPanelProvider).
+ * 'admin' (TestPanelProvider), 'staff' (StaffPanelProvider), '' (RootPanelProvider) and
+ * 'app/admin' (NestedPanelProvider).
  */
 beforeEach(function (): void {
     SecretPage::$revealed = 0;
@@ -53,6 +54,7 @@ function callRevealOn(string $snapshot)
 
 dataset('panels', [
     'path admin' => ['admin', '/admin/secret'],
+    'path staff' => ['staff', '/staff/secret'],
     'root path' => ['root', '/secret'],
     'nested path' => ['nested', '/app/admin/secret'],
 ]);
@@ -83,4 +85,4 @@ it('still serves the lockscreen page itself while locked', function (string $pan
     $this->withSession(['lockscreen' => true])
         ->get(route("lockscreen.{$panelId}.page"))
         ->assertOk();
-})->with([['admin'], ['root'], ['nested']]);
+})->with([['admin'], ['staff'], ['root'], ['nested']]);

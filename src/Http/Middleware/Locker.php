@@ -9,6 +9,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Livewire\LivewireManager;
 use lockscreen\FilamentLockscreen\Lockscreen;
+use lockscreen\FilamentLockscreen\Support\LockState;
+use lockscreen\FilamentLockscreen\Support\SafeIntendedUrl;
 
 class Locker
 {
@@ -26,27 +28,28 @@ class Locker
          *  button) keeps working while the screen is locked, and any request can skip the lock just
          *  by sending the "X-Livewire" header. The idle timeout applies to them as well, else a page
          *  left open keeps working long after it should have locked. A component action or update
-         *  counts as user activity; a bare poll ($refresh) does not, so polling cannot keep an idle
+         *  counts as user activity; a poll does not, so polling cannot keep an idle
          *  session open.
          */
+        // Logging out must always be possible, including from the lock screen's "switch account"
+        // action. It only ends the session, so it cannot be used to bypass the lock.
+        if ($request->routeIs('filament.*.auth.logout')) {
+            return $next($request);
+        }
+
         if ($this->isLivewireRequest()) {
             if ($this->isLocked($request) && $this->isSegmentMatched($request)) {
-                $panelId = filament()->getCurrentPanel()?->getId();
-
-                return to_route("lockscreen.{$panelId}.page");
+                return to_route("lockscreen.{$this->panelId()}.page");
             }
 
             if ($this->hasIdleTimedOut($request)) {
-                $request->session()->put('lockscreen', true);
-                $request->session()->put('session_last_activity', time());
+                LockState::lock($request->session());
 
-                $panelId = filament()->getCurrentPanel()?->getId();
-
-                return to_route("lockscreen.{$panelId}.page");
+                return to_route("lockscreen.{$this->panelId()}.page");
             }
 
             if (Lockscreen::get()->isEnableIdleTimeout() && $this->isUserInteraction()) {
-                $request->session()->put('session_last_activity', time());
+                LockState::touch($request->session());
             }
 
             return $next($request);
@@ -55,12 +58,10 @@ class Locker
         /**
          *  Normal Lock session
          */
-        if ($request->isMethod('GET') && $this->isLocked($request) && $this->isSegmentMatched($request)) {
-            $panelId = filament()->getCurrentPanel()?->getId();
+        if ($this->isLocked($request) && $this->isSegmentMatched($request)) {
+            redirect()->setIntendedUrl(SafeIntendedUrl::from($request));
 
-            redirect()->setIntendedUrl(url()->previous() ?? filament()->getDefaultPanel()->getPath());
-
-            return to_route("lockscreen.{$panelId}.page");
+            return to_route("lockscreen.{$this->panelId()}.page", [], $request->isMethod('GET') ? 302 : 303);
         }
 
         /**
@@ -69,18 +70,16 @@ class Locker
         $enableIdle = Lockscreen::get()->isEnableIdleTimeout();
         $idleTimeout = Lockscreen::get()->getIdleTimeout();
 
-        if ($request->isMethod('GET') && $enableIdle) {
-            $lastActivity = $request->session()->has('session_last_activity') ? $request->session()->get('session_last_activity') : null;
+        if ($enableIdle) {
+            $lastActivity = LockState::lastActivity($request->session());
 
             if ($lastActivity && (time() - $lastActivity) > $idleTimeout) {
-                $request->session()->put('lockscreen', true);
-                $request->session()->put('session_last_activity', time());
+                LockState::lock($request->session());
 
-                $panelId = filament()->getCurrentPanel()?->getId();
-                return to_route("lockscreen.{$panelId}.page");
+                return to_route("lockscreen.{$this->panelId()}.page", [], $request->isMethod('GET') ? 302 : 303);
             }
 
-            $request->session()->put('session_last_activity', time());
+            LockState::touch($request->session());
         }
 
         return $next($request);
@@ -88,16 +87,25 @@ class Locker
 
     protected function isLocked(Request $request): bool
     {
-        return (bool) $request->session()->get('lockscreen') === true;
+        return LockState::isLocked($request->session());
     }
 
     protected function hasIdleTimedOut(Request $request): bool
     {
-        $lastActivity = $request->session()->get('session_last_activity');
+        $lastActivity = LockState::lastActivity($request->session());
 
         return Lockscreen::get()->isEnableIdleTimeout()
             && $lastActivity
             && (time() - $lastActivity) > Lockscreen::get()->getIdleTimeout();
+    }
+
+    /**
+     * The panel whose lock screen the request is redirected to.
+     */
+    protected function panelId(): string
+    {
+        return filament()->getCurrentPanel()?->getId()
+            ?? filament()->getDefaultPanel()->getId();
     }
 
     /**
@@ -112,7 +120,7 @@ class Locker
             }
 
             foreach ((array) ($component['calls'] ?? []) as $call) {
-                if (($call['method'] ?? null) !== '$refresh') {
+                if (($call['method'] ?? null) !== '$refresh' && ($call['metadata']['type'] ?? null) !== 'poll') {
                     return true;
                 }
             }

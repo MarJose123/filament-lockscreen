@@ -30,6 +30,7 @@ use Illuminate\Routing\Redirector;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\HtmlString;
 use lockscreen\FilamentLockscreen\Lockscreen;
+use lockscreen\FilamentLockscreen\Support\LockState;
 
 /**
  * @property-read Schema $form
@@ -71,7 +72,7 @@ class LockerScreen extends SimplePage
         }
 
         // After an unlock the session keeps 'lockscreen' => false, so check the value, not the key.
-        if (! session()->get('lockscreen')) {
+        if (! LockState::isLocked()) {
             if (session()->has('url.intended')) {
                 redirect()->intended();
 
@@ -90,7 +91,10 @@ class LockerScreen extends SimplePage
 
         if (Lockscreen::get()->isRateLimitEnabled()) {
             try {
-                $this->rateLimit(Lockscreen::get()->getRateLimitLimit());
+                $this->rateLimit(
+                    Lockscreen::get()->getRateLimitLimit(),
+                    Lockscreen::get()->getRateLimitDecayMinutes() * 60,
+                );
             } catch (TooManyRequestsException $exception) {
                 $this->getRateLimitedNotification($exception)->send();
 
@@ -120,14 +124,13 @@ class LockerScreen extends SimplePage
 
         $this->sessionRegenerate();
 
-        return redirect()->intended();
+        return redirect()->intended(filament()->getCurrentOrDefaultPanel()?->getPath() ?: '/');
     }
 
     protected function sessionRegenerate(): void
     {
         session()->regenerate();
-        session()->put('lockscreen', false);
-        session()->put('session_last_activity', time());
+        LockState::unlock();
     }
 
     protected function getRateLimitedNotification(TooManyRequestsException $exception): ?Notification
